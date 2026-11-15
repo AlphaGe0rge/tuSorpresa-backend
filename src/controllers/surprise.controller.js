@@ -201,6 +201,68 @@ class SurpriseController {
         }
     }
 
+    static async replaceMySurprisePhotos(req, res) {
+
+        try {
+
+            const { id } = req.params;
+
+            let removedPhotoKeys = [];
+
+            try {
+                removedPhotoKeys = req.body.removedPhotoKeys ? JSON.parse(req.body.removedPhotoKeys) : [];
+            } catch {
+                return res.status(400).json({
+                    success: false,
+                    message: 'INVALID_REMOVED_PHOTO_KEYS'
+                });
+            }
+
+            if (!Array.isArray(removedPhotoKeys)) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'INVALID_REMOVED_PHOTO_KEYS'
+                });
+            }
+
+            const result = await SurpriseService.replacePhotosByUser(
+                id,
+                req.user.id,
+                req.files,
+                removedPhotoKeys
+            );
+
+            return res.status(200).json({
+                success: true,
+                data: result
+            });
+
+        } catch (error) {
+
+            const statusCodes = {
+                USER_REQUIRED: 401,
+                SURPRISE_NOT_FOUND: 404,
+                SURPRISE_EXPIRED: 410,
+                PHOTOS_REQUIRED: 400,
+                TOO_MANY_PHOTOS: 400,
+                INVALID_PHOTO_TYPE: 400,
+                PHOTO_NOT_FOUND: 404,
+                INVALID_REMOVED_PHOTO_KEYS: 400
+            };
+
+            const status = statusCodes[error.message] || 500;
+
+            if (status === 500) {
+                console.error('Error replacing surprise photos:', error);
+            }
+
+            return res.status(status).json({
+                success: false,
+                message: status === 500 ? 'Unable to replace surprise photos' : error.message
+            });
+        }
+    }
+
     static async deleteMySurprisePhoto(req, res) {
 
         try {
@@ -232,9 +294,7 @@ class SurpriseController {
 
             return res.status(status).json({
                 success: false,
-                message: status === 500
-                    ? 'Unable to delete surprise photo'
-                    : error.message
+                message: status === 500 ? 'Unable to delete surprise photo' : error.message
             });
         }
     }

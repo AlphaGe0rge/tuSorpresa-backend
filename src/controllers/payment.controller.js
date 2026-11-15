@@ -90,6 +90,55 @@ class PaymentController {
         }
     }
 
+    static async getRecoverablePayment(req, res) {
+
+        try {
+
+            const { surpriseId } = req.params;
+            const editToken = req.query.editToken || null;
+            const userId = req.user?.id ?? null;
+
+            const result = await PaymentService.getRecoverablePayment(
+                surpriseId,
+                userId,
+                editToken
+            );
+
+            return res.status(200).json({
+                success: true,
+                data: result
+            });
+
+        } catch (error) {
+
+            const statusCodes = {
+                SURPRISE_ID_REQUIRED: 400,
+                SURPRISE_NOT_FOUND: 404,
+                PAYMENT_AUTH_REQUIRED: 401,
+                RECOVERABLE_PAYMENT_NOT_FOUND: 404,
+                PENDING_PAYMENT_WITHOUT_TRANSACTION_ID: 409,
+                WOMPI_TRANSACTION_NOT_FOUND: 404,
+                WOMPI_TRANSACTION_QUERY_FAILED: 502,
+                SURPRISE_ALREADY_PAID: 409,
+                SURPRISE_ALREADY_PERMANENT: 409,
+                SURPRISE_NOT_PENDING_PAYMENT: 409,
+                SURPRISE_EXPIRED: 410,
+                INVALID_PAYMENT_PLAN: 409
+            };
+
+            const status = statusCodes[error.message] || 500;
+
+            if (status === 500) {
+                console.error('Error recovering payment:', error);
+            }
+
+            return res.status(status).json({
+                success: false,
+                message: status === 500 ? 'Unable to recover payment' : error.message
+            });
+        }
+    }
+
     // SYNC TRANSACTION FROM REDIRECT
     static async syncTransaction(req, res) {
 
@@ -115,7 +164,18 @@ class PaymentController {
                 TRANSACTION_ID_REQUIRED: 400,
                 PAYMENT_NOT_FOUND: 404,
                 WOMPI_TRANSACTION_NOT_FOUND: 404,
-                WOMPI_TRANSACTION_QUERY_FAILED: 502
+                WOMPI_TRANSACTION_QUERY_FAILED: 502,
+                INVALID_WOMPI_TRANSACTION_STATUS: 400,
+                INVALID_PAYMENT_CURRENCY: 400,
+                INVALID_PAYMENT_AMOUNT: 400,
+                INVALID_PAYMENT_REFERENCE: 400,
+                WOMPI_TRANSACTION_ID_REQUIRED: 400,
+                WOMPI_TRANSACTION_ID_MISMATCH: 409,
+                INVALID_PAYMENT_PLAN: 409,
+                SURPRISE_ALREADY_PAID: 409,
+                SURPRISE_ALREADY_PERMANENT: 409,
+                SURPRISE_NOT_PENDING_PAYMENT: 409,
+                SURPRISE_EXPIRED: 410
             };
 
             const status = statusCodes[error.message] || 500;

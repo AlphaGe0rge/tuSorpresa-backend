@@ -206,6 +206,115 @@ class SurpriseService {
         return this.uploadPhotosToSurprise(surprise, files);
     }
 
+    static async replacePhotosByUser(surpriseId, userId, files, removedPhotoKeys = []) {
+
+        if (!userId) throw new Error('USER_REQUIRED');
+
+        const surprise = await this.findOwnedSurprise(surpriseId, userId);
+
+        if (!Array.isArray(files)) {
+            throw new Error('PHOTOS_REQUIRED');
+        }
+
+        if (!Array.isArray(removedPhotoKeys)) {
+            throw new Error('INVALID_REMOVED_PHOTO_KEYS');
+        }
+
+        const currentPhotos = Array.isArray(surprise.photos) ? surprise.photos : [];
+
+        const uniqueRemovedKeys = [...new Set(removedPhotoKeys)];
+
+        // Verificar que todas las fotografías solicitadas
+        // realmente pertenezcan a esta sorpresa.
+        const removedPhotos = currentPhotos.filter(photo => uniqueRemovedKeys.includes(photo.key));
+
+        if (removedPhotos.length !== uniqueRemovedKeys.length) {
+            throw new Error('PHOTO_NOT_FOUND');
+        }
+
+        const retainedPhotos = currentPhotos.filter(photo => !uniqueRemovedKeys.includes(photo.key));
+
+        if (retainedPhotos.length + files.length > 3) {
+            throw new Error('TOO_MANY_PHOTOS');
+        }
+
+        const uploadedPhotos = [];
+
+        try {
+
+            // 1. Validar y subir primero todas las fotografías nuevas.
+            for (const file of files) {
+
+                const extension = this.getExtension(file.originalname);
+
+                if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension)) {
+                    throw new Error('INVALID_PHOTO_TYPE');
+                }
+
+                const fileName = `${crypto.randomUUID()}.${extension}`;
+
+                const key = `surprises/${surprise.publicToken}/${fileName}`;
+
+                const photo = await R2Service.upload(
+                    key,
+                    file.buffer,
+                    file.mimetype
+                );
+
+                uploadedPhotos.push(photo);
+            }
+
+            // 2. Actualizar la base de datos conservando las fotografías
+            // que no se eliminaron y agregando las nuevas.
+            const updatedPhotos = [
+                ...retainedPhotos,
+                ...uploadedPhotos
+            ];
+
+            await surprise.update({
+                photos: updatedPhotos
+            });
+
+            // 3. Solo después de guardar la nueva lista,
+            // eliminar de R2 las fotografías reemplazadas.
+            const deleteResults = await Promise.allSettled(
+                removedPhotos.map(photo => R2Service.delete(photo.key))
+            );
+
+            deleteResults.forEach((result, index) => {
+                if (result.status === 'rejected') {
+                    console.error(
+                        'Unable to delete replaced photo from R2:',
+                        removedPhotos[index].key,
+                        result.reason
+                    );
+                }
+            });
+
+            return {
+                photos: updatedPhotos
+            };
+
+        } catch (error) {
+
+            // Si falla la subida o la actualización de la base de datos,
+            // intentar eliminar únicamente las fotografías nuevas.
+            for (const photo of uploadedPhotos) {
+
+                try {
+                    await R2Service.delete(photo.key);
+                } catch (deleteError) {
+                    console.error(
+                        'Unable to rollback new R2 photo:',
+                        deleteError
+                    );
+                }
+            }
+
+            throw error;
+        }
+    }
+
     static async deletePhotoByUser(surpriseId, userId, photoKey) {
 
         if (!userId) throw new Error('USER_REQUIRED');

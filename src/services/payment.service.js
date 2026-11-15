@@ -61,11 +61,7 @@ class PaymentService {
             await SurpriseService.refreshLifecycle(surprise, transaction);
 
             if (plan === 'permanent-upgrade') {
-                if (
-                    surprise.status !== 'EXPIRED' ||
-                    !surprise.gracePeriodEndsAt ||
-                    new Date() > new Date(surprise.gracePeriodEndsAt)
-                ) {
+                if (surprise.status !== 'EXPIRED' || !surprise.gracePeriodEndsAt || new Date() > new Date(surprise.gracePeriodEndsAt)) {
                     throw new Error('SURPRISE_EXPIRED');
                 }
             } else {
@@ -201,6 +197,93 @@ class PaymentService {
 
         return this.toStatusResponse(payment);
     }
+  
+    static async getRecoverablePayment(surpriseId, userId = null, editToken = null) {
+
+        if (!surpriseId) {
+            throw new Error('SURPRISE_ID_REQUIRED');
+        }
+
+        const surprise = await Surprise.findByPk(surpriseId);
+
+        if (!surprise) {
+            throw new Error('SURPRISE_NOT_FOUND');
+        }
+
+        await this.authorizeSurpriseAccess({
+            surprise,
+            userId,
+            editToken
+        });
+
+        const payment = await Payment.findOne({
+            where: {
+                surpriseId: surprise.id,
+                status: {
+                    [Op.in]: ['CREATED', 'PENDING']
+                }
+            },
+            order: [['createdAt', 'DESC']]
+        });
+
+        if (!payment) {
+            throw new Error('RECOVERABLE_PAYMENT_NOT_FOUND');
+        }
+
+        // Un pago PENDING ya tiene una transacción en Wompi.
+        // No debemos volver a enviarlo al checkout.
+        if (payment.status === 'PENDING') {
+
+            if (!payment.wompiTransactionId) {
+                throw new Error('PENDING_PAYMENT_WITHOUT_TRANSACTION_ID');
+            }
+
+            const wompiTransaction = await WompiService.getTransaction(
+                payment.wompiTransactionId
+            );
+
+            if (!wompiTransaction) {
+                throw new Error('WOMPI_TRANSACTION_NOT_FOUND');
+            }
+
+            await this.applyTransaction(payment, wompiTransaction);
+
+            const updatedPayment = await Payment.findOne({
+                where: { id: payment.id },
+                include: [
+                    {
+                        model: Surprise,
+                        as: 'surprise'
+                    }
+                ]
+            });
+
+            return {
+                action: 'STATUS',
+                payment: this.toStatusResponse(updatedPayment)
+            };
+        }
+
+        // CREATED: puede continuar al checkout.
+        const signature = WompiService.generateIntegritySignature({
+            reference: payment.reference,
+            amountInCents: payment.amountInCents,
+            currency: payment.currency
+        });
+
+        return {
+            action: 'CHECKOUT',
+            payment: {
+                paymentId: payment.id,
+                reference: payment.reference,
+                amountInCents: payment.amountInCents,
+                currency: payment.currency,
+                publicKey: process.env.WOMPI_PUBLIC_KEY,
+                signature,
+                redirectUrl: process.env.WOMPI_REDIRECT_URL
+            }
+        };
+    }
 
     static async syncWompiTransaction(transactionId, userId = null, editToken = null) {
 
@@ -282,7 +365,7 @@ class PaymentService {
         
         await this.applyTransaction(payment, transaction);
     }
-
+    
     static async applyTransaction(payment, wompiTransaction) {
 
         const allowedStatuses = [
@@ -293,41 +376,26 @@ class PaymentService {
             'ERROR'
         ];
 
-        // Validaciones de la respuesta de Wompi.
-        if (!allowedStatuses.includes(wompiTransaction.status)) {
+        const finalStatuses = [
+            'DECLINED',
+            'VOIDED',
+            'ERROR'
+        ];
+
+        if (!wompiTransaction || !allowedStatuses.includes(wompiTransaction.status)) {
             throw new Error('INVALID_WOMPI_TRANSACTION_STATUS');
-        }
-
-        if (wompiTransaction.currency !== payment.currency) {
-            throw new Error('INVALID_PAYMENT_CURRENCY');
-        }
-
-        if (
-            Number(wompiTransaction.amount_in_cents) !==
-            Number(payment.amountInCents)
-        ) {
-            throw new Error('INVALID_PAYMENT_AMOUNT');
-        }
-
-        if (wompiTransaction.reference !== payment.reference) {
-            throw new Error('INVALID_PAYMENT_REFERENCE');
         }
 
         if (!wompiTransaction.id) {
             throw new Error('WOMPI_TRANSACTION_ID_REQUIRED');
         }
 
-        if (
-            payment.wompiTransactionId &&
-            payment.wompiTransactionId !== wompiTransaction.id
-        ) {
-            throw new Error('WOMPI_TRANSACTION_ID_MISMATCH');
-        }
-
         const surpriseId = payment.surpriseId;
 
         const result = await sequelize.transaction(async (dbTransaction) => {
 
+            // Bloquear primero la sorpresa para serializar los pagos
+            // que puedan intentar activarla simultáneamente.
             const surprise = await Surprise.findByPk(surpriseId, {
                 transaction: dbTransaction,
                 lock: dbTransaction.LOCK.UPDATE
@@ -346,8 +414,17 @@ class PaymentService {
                 throw new Error('PAYMENT_NOT_FOUND');
             }
 
-            if (lockedPayment.reference !== wompiTransaction.reference) {
+            // Validar los datos contra el registro bloqueado.
+            if (wompiTransaction.reference !== lockedPayment.reference) {
                 throw new Error('INVALID_PAYMENT_REFERENCE');
+            }
+
+            if (wompiTransaction.currency !== lockedPayment.currency) {
+                throw new Error('INVALID_PAYMENT_CURRENCY');
+            }
+
+            if (Number(wompiTransaction.amount_in_cents) !== Number(lockedPayment.amountInCents)) {
+                throw new Error('INVALID_PAYMENT_AMOUNT');
             }
 
             if (lockedPayment.wompiTransactionId && lockedPayment.wompiTransactionId !== wompiTransaction.id) {
@@ -355,103 +432,116 @@ class PaymentService {
             }
 
             const previousStatus = lockedPayment.status;
+            const incomingStatus = wompiTransaction.status;
 
-            // No permitir que una notificación antigua cambie un pago aprobado.
-            if (previousStatus === 'APPROVED' && wompiTransaction.status !== 'APPROVED') {
+            // Un pago aprobado es inmutable.
+            // Los webhooks repetidos no deben volver a procesarlo,
+            // incluso si la sorpresa ya expiró posteriormente.
+            if (previousStatus === 'APPROVED') {
                 return {
                     shouldSendCreationEmail: false
                 };
             }
 
-            // Un pago ya aprobado no debe procesarse nuevamente.
-            if (previousStatus === 'APPROVED' && wompiTransaction.status === 'APPROVED') {
+            // Un estado final no puede retroceder a PENDING ni cambiar
+            // a otro estado final por una notificación atrasada.
+            // Sin embargo, una aprobación posterior sí debe procesarse.
+            if (finalStatuses.includes(previousStatus) && incomingStatus !== 'APPROVED') {
                 return {
                     shouldSendCreationEmail: false
                 };
             }
 
+            // Actualizar información de la transacción recibida.
             lockedPayment.wompiTransactionId = wompiTransaction.id;
-            lockedPayment.status = wompiTransaction.status;
             lockedPayment.paymentMethodType = wompiTransaction.payment_method_type || null;
             lockedPayment.statusMessage = wompiTransaction.status_message || null;
 
-            lockedPayment.failureReason = [
-                'DECLINED',
-                'ERROR',
-                'VOIDED'
-            ].includes(wompiTransaction.status)
-                ? (wompiTransaction.status_message || wompiTransaction.status)
+            lockedPayment.failureReason = finalStatuses.includes(incomingStatus)
+                ? (wompiTransaction.status_message || incomingStatus)
                 : null;
 
-            if (wompiTransaction.status !== 'APPROVED') {
-                await lockedPayment.save({transaction: dbTransaction});
+            // Si Wompi todavía no confirma la aprobación,
+            // guardar el estado recibido sin activar la sorpresa.
+            if (incomingStatus !== 'APPROVED') {
+
+                lockedPayment.status = incomingStatus;
+
+                await lockedPayment.save({
+                    transaction: dbTransaction
+                });
 
                 return {
                     shouldSendCreationEmail: false
                 };
             }
 
-            lockedPayment.paidAt = lockedPayment.paidAt || new Date();
+            // Validar configuración del plan antes de aprobar.
+            if (lockedPayment.plan === '30-days') {
 
-            await lockedPayment.save({
-                transaction: dbTransaction
-            });
+                if (Number(lockedPayment.durationDays) !== 30) {
+                    throw new Error('INVALID_PAYMENT_PLAN');
+                }
 
-            if (lockedPayment.plan === '30-days' && Number(lockedPayment.durationDays) !== 30) {
+            } 
+            else if (['permanent', 'permanent-upgrade'].includes(lockedPayment.plan)) {
+
+                if (lockedPayment.durationDays !== null && lockedPayment.durationDays !== undefined) {
+                    throw new Error('INVALID_PAYMENT_PLAN');
+                }
+
+            } else {
                 throw new Error('INVALID_PAYMENT_PLAN');
             }
 
-            if (['permanent', 'permanent-upgrade'].includes(lockedPayment.plan) && lockedPayment.durationDays !== null) {
-                throw new Error('INVALID_PAYMENT_PLAN');
-            }
-
-            const isAlreadyPermanent = surprise.status === 'ACTIVE' && surprise.expiresAt === null;
-
-            if (isAlreadyPermanent && lockedPayment.plan !== 'permanent-upgrade') {
-                console.warn(
-                    `La sorpresa ${surprise.id} ya es permanente. ` +
-                    `No se aplicará nuevamente el pago ${lockedPayment.id}.`
-                );
-
-                return {
-                    shouldSendCreationEmail: false
-                };
-            }
-
+            // Validar que la sorpresa pueda recibir esta aprobación.
             if (lockedPayment.plan === 'permanent-upgrade') {
+
+                if (surprise.status !== 'EXPIRED') {
+                    if (surprise.status === 'ACTIVE' && surprise.expiresAt === null) {
+                        throw new Error('SURPRISE_ALREADY_PERMANENT');
+                    }
+
+                    throw new Error('SURPRISE_EXPIRED');
+                }
 
                 const deadline = surprise.gracePeriodEndsAt;
                 const paymentCreatedAt = new Date(lockedPayment.createdAt);
 
                 if (!deadline || paymentCreatedAt > new Date(deadline)) {
-                    console.error(
-                        `Recuperación fuera del periodo permitido. ` +
-                        `Payment: ${lockedPayment.id}`
-                    );
-
-                    return {
-                        shouldSendCreationEmail: false
-                    };
+                    throw new Error('SURPRISE_EXPIRED');
                 }
+
             } else {
 
+                if (surprise.status === 'ACTIVE' && surprise.expiresAt === null) {
+                    throw new Error('SURPRISE_ALREADY_PERMANENT');
+                }
+
+                if (surprise.status === 'ACTIVE') {
+                    throw new Error('SURPRISE_ALREADY_PAID');
+                }
+
                 if (surprise.status !== 'PENDING_PAYMENT') {
-
-                    console.warn(
-                        `El pago ${lockedPayment.id} fue aprobado, ` +
-                        `pero la sorpresa ${surprise.id} ya no está ` +
-                        `en estado PENDING_PAYMENT.`
-                    );
-
-                    return {
-                        shouldSendCreationEmail: false
-                    };
+                    throw new Error('SURPRISE_NOT_PENDING_PAYMENT');
                 }
             }
 
-            const expiresAt = lockedPayment.durationDays === null ? null : new Date(lockedPayment.paidAt.getTime() + lockedPayment.durationDays * 24 * 60 * 60 * 1000);
+            // La aprobación y la activación se guardan en la misma
+            // transacción de base de datos.
+            const paidAt = new Date();
 
-            const gracePeriodEndsAt = expiresAt ? new Date(expiresAt.getTime() + 20 * 24 * 60 * 60 * 1000): null;
+            lockedPayment.status = 'APPROVED';
+            lockedPayment.paidAt = lockedPayment.paidAt || paidAt;
+
+            const expiresAt = (lockedPayment.durationDays === null) ? null
+                                                                    : new Date(lockedPayment.paidAt.getTime() + lockedPayment.durationDays * 24 * 60 * 60 * 1000);
+
+            const gracePeriodEndsAt = expiresAt ? new Date(expiresAt.getTime() + 20 * 24 * 60 * 60 * 1000) : null;
+
+            await lockedPayment.save({
+                transaction: dbTransaction
+            });
 
             await surprise.update({
                 status: 'ACTIVE',
@@ -466,14 +556,21 @@ class PaymentService {
             };
         });
 
+        // El correo se envía después de confirmar la transacción.
         if (!result.shouldSendCreationEmail) {
             return;
         }
 
         try {
+
             const updatedSurprise = await Surprise.findByPk(surpriseId);
 
+            if (!updatedSurprise) {
+                throw new Error('SURPRISE_NOT_FOUND');
+            }
+
             const frontendUrl = process.env.FRONTEND_URL;
+
             const publicUrl = `${frontendUrl}/sorpresa/${updatedSurprise.publicToken}`;
 
             const qrBuffer = await QrCardService.generateCard(
@@ -489,6 +586,7 @@ class PaymentService {
             });
 
         } catch (error) {
+
             console.error(
                 'Unable to send paid surprise email:',
                 error
