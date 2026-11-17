@@ -111,6 +111,42 @@ class SurpriseController {
         }
     }
 
+    static async getByEditToken(req, res) {
+
+        try {
+
+            const result = await SurpriseService.getByEditToken(req.editToken);
+
+            return res.status(200).json({
+                success: true,
+                data: result
+            });
+
+        } catch (error) {
+
+            if (error.message === 'SURPRISE_NOT_FOUND') {
+                return res.status(404).json({
+                    success: false,
+                    message: 'Surprise not found'
+                });
+            }
+
+            if (error.message === 'SURPRISE_EXPIRED') {
+                return res.status(410).json({
+                    success: false,
+                    message: 'Surprise expired'
+                });
+            }
+
+            console.error('Error getting guest surprise:', error);
+
+            return res.status(500).json({
+                success: false,
+                message: 'Unable to get surprise'
+            });
+        }
+    }
+
     static async updateMyById(req, res) {
 
         try {
@@ -341,7 +377,7 @@ class SurpriseController {
 
         try {
 
-            const {editToken} = req.params;
+            const editToken = req.editToken;
 
             const result = await SurpriseService.uploadPhotos(editToken, req.files);
 

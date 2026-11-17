@@ -132,6 +132,27 @@ class SurpriseService {
         return surprise;
     }
 
+    static async getByEditToken(editToken) {
+
+        if (!editToken) {
+            throw new Error('SURPRISE_NOT_FOUND');
+        }
+
+        const editTokenHash = this.hashEditToken(editToken);
+
+        const surprise = await Surprise.findOne({
+            where: { editTokenHash }
+        });
+
+        if (!surprise) {
+            throw new Error('SURPRISE_NOT_FOUND');
+        }
+
+        await this.ensureOwnerViewable(surprise);
+
+        return this.serializeSurprise(surprise);
+    }
+
     static async updateMyById(surpriseId, userId, data) {
 
         if (!userId) throw new Error('USER_REQUIRED');
