@@ -124,6 +124,13 @@ class SurpriseController {
 
         } catch (error) {
 
+            if (error.message === 'SURPRISE_NOT_PENDING_PAYMENT') {
+                return res.status(409).json({
+                    success: false,
+                    message: error.message
+                });
+            }
+
             if (error.message === 'SURPRISE_NOT_FOUND') {
                 return res.status(404).json({
                     success: false,
@@ -196,6 +203,59 @@ class SurpriseController {
             return res.status(500).json({
                 success: false,
                 message:'Unable to update surprise'
+            });
+        }
+    }
+
+    static async updateByEditToken(req, res) {
+
+        try {
+
+            const result = await SurpriseService.updateByEditToken(
+                req.editToken,
+                req.body
+            );
+
+            return res.status(200).json({
+                success: true,
+                data: result
+            });
+
+        } catch (error) {
+
+            if (SurpriseController.isValidationError(error)) {
+                return res.status(400).json({
+                    success: false,
+                    message: error.message
+                });
+            }
+
+            if (error.message === 'SURPRISE_NOT_PENDING_PAYMENT') {
+                return res.status(409).json({
+                    success: false,
+                    message: error.message
+                });
+            }
+
+            if (error.message === 'SURPRISE_NOT_FOUND') {
+                return res.status(404).json({
+                    success: false,
+                    message: error.message
+                });
+            }
+
+            if (error.message === 'SURPRISE_EXPIRED') {
+                return res.status(410).json({
+                    success: false,
+                    message: error.message
+                });
+            }
+
+            console.error('Error updating guest surprise:', error);
+
+            return res.status(500).json({
+                success: false,
+                message: 'Unable to update surprise'
             });
         }
     }
@@ -299,6 +359,66 @@ class SurpriseController {
         }
     }
 
+    static async replacePhotosByEditToken(req, res) {
+
+        try {
+            let removedPhotoKeys = [];
+
+            try {
+                removedPhotoKeys = req.body.removedPhotoKeys
+                    ? JSON.parse(req.body.removedPhotoKeys)
+                    : [];
+            } catch {
+                return res.status(400).json({
+                    success: false,
+                    message: 'INVALID_REMOVED_PHOTO_KEYS'
+                });
+            }
+
+            if (!Array.isArray(removedPhotoKeys)) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'INVALID_REMOVED_PHOTO_KEYS'
+                });
+            }
+
+            const result = await SurpriseService.replacePhotosByEditToken(
+                req.editToken,
+                req.files,
+                removedPhotoKeys
+            );
+
+            return res.status(200).json({
+                success: true,
+                data: result
+            });
+
+        } catch (error) {
+            const statusCodes = {
+                SURPRISE_NOT_FOUND: 404,
+                SURPRISE_NOT_PENDING_PAYMENT: 409,
+                PHOTOS_REQUIRED: 400,
+                TOO_MANY_PHOTOS: 400,
+                INVALID_PHOTO_TYPE: 400,
+                PHOTO_NOT_FOUND: 404,
+                INVALID_REMOVED_PHOTO_KEYS: 400
+            };
+
+            const status = statusCodes[error.message] || 500;
+
+            if (status === 500) {
+                console.error('Error replacing guest surprise photos:', error);
+            }
+
+            return res.status(status).json({
+                success: false,
+                message: status === 500
+                    ? 'Unable to replace surprise photos'
+                    : error.message
+            });
+        }
+    }
+
     static async deleteMySurprisePhoto(req, res) {
 
         try {
@@ -393,7 +513,8 @@ class SurpriseController {
                 SURPRISE_EXPIRED:410,
                 PHOTOS_REQUIRED: 400,
                 TOO_MANY_PHOTOS: 400,
-                INVALID_PHOTO_TYPE: 400
+                INVALID_PHOTO_TYPE: 400,
+                SURPRISE_NOT_PENDING_PAYMENT: 409
             };
 
             return res.status(statusCodes[error.message] || 500).json({

@@ -148,7 +148,7 @@ class SurpriseService {
             throw new Error('SURPRISE_NOT_FOUND');
         }
 
-        await this.ensureOwnerViewable(surprise);
+        await this.ensurePendingPayment(surprise);
 
         return this.serializeSurprise(surprise);
     }
@@ -169,6 +169,39 @@ class SurpriseService {
         if (!surprise) throw new Error('SURPRISE_NOT_FOUND');
         
         await this.ensureEditable(surprise);
+
+        const validated = this.validateData(data);
+
+        await surprise.update({
+            template: validated.template,
+            recipientName: validated.recipientName,
+            email: validated.email,
+            senderName: validated.senderName,
+            title: validated.title,
+            message: validated.message,
+            dynamicData: validated.dynamicData
+        });
+
+        return this.serializeSurprise(surprise);
+    }
+
+    static async updateByEditToken(editToken, data) {
+
+        if (!editToken) {
+            throw new Error('SURPRISE_NOT_FOUND');
+        }
+
+        const editTokenHash = this.hashEditToken(editToken);
+
+        const surprise = await Surprise.findOne({
+            where: { editTokenHash }
+        });
+
+        if (!surprise) {
+            throw new Error('SURPRISE_NOT_FOUND');
+        }
+
+        await this.ensurePendingPayment(surprise);
 
         const validated = this.validateData(data);
 
@@ -233,11 +266,66 @@ class SurpriseService {
 
         const surprise = await this.findOwnedSurprise(surpriseId, userId);
 
+        return this.replacePhotos(surprise, files, removedPhotoKeys);
+
+    }
+
+    static async replacePhotosByEditToken(editToken, files, removedPhotoKeys = []) {
+
+        if (!editToken) throw new Error('SURPRISE_NOT_FOUND');
+
+        const editTokenHash = this.hashEditToken(editToken);
+
+        const surprise = await Surprise.findOne({
+            where: { editTokenHash }
+        });
+
+        if (!surprise) throw new Error('SURPRISE_NOT_FOUND');
+
+        await this.ensurePendingPayment(surprise);
+
+        return this.replacePhotos(surprise, files, removedPhotoKeys);
+    }
+
+    static async deletePhotoByUser(surpriseId, userId, photoKey) {
+
+        if (!userId) throw new Error('USER_REQUIRED');
+
+        const surprise = await this.findOwnedSurprise(surpriseId, userId);
+
+        return this.deletePhotoFromSurprise(surprise, photoKey);
+    }
+
+    static async uploadPhotos(editToken, files) {
+
+        if (!editToken) throw new Error('SURPRISE_NOT_FOUND');
+
+        await this.ensurePendingPayment(surprise);
+        
+        const editTokenHash = this.hashEditToken(editToken);
+
+        const surprise = await Surprise.findOne({
+            where: {
+                editTokenHash
+            }
+        });
+
+        if (!surprise) throw new Error('SURPRISE_NOT_FOUND');
+        
+        return this.uploadPhotosToSurprise(surprise, files);
+    }
+
+    static async replacePhotos(surprise, files, removedPhotoKeys = []) {
+
         if (!Array.isArray(files)) {
             throw new Error('PHOTOS_REQUIRED');
         }
 
         if (!Array.isArray(removedPhotoKeys)) {
+            throw new Error('INVALID_REMOVED_PHOTO_KEYS');
+        }
+
+        if (removedPhotoKeys.some(key => typeof key !== 'string' || !key.trim())) {
             throw new Error('INVALID_REMOVED_PHOTO_KEYS');
         }
 
@@ -334,32 +422,6 @@ class SurpriseService {
 
             throw error;
         }
-    }
-
-    static async deletePhotoByUser(surpriseId, userId, photoKey) {
-
-        if (!userId) throw new Error('USER_REQUIRED');
-
-        const surprise = await this.findOwnedSurprise(surpriseId, userId);
-
-        return this.deletePhotoFromSurprise(surprise, photoKey);
-    }
-
-    static async uploadPhotos(editToken, files) {
-
-        if (!editToken) throw new Error('SURPRISE_NOT_FOUND');
-        
-        const editTokenHash = this.hashEditToken(editToken);
-
-        const surprise = await Surprise.findOne({
-            where: {
-                editTokenHash
-            }
-        });
-
-        if (!surprise) throw new Error('SURPRISE_NOT_FOUND');
-        
-        return this.uploadPhotosToSurprise(surprise, files);
     }
 
     static async findOwnedSurprise(surpriseId, userId) {
@@ -582,6 +644,16 @@ class SurpriseService {
 
             throw new Error('SURPRISE_EXPIRED');
         }
+    }
+
+    static async ensurePendingPayment(surprise) {
+        await this.refreshLifecycle(surprise);
+
+        if (surprise.status !== 'PENDING_PAYMENT') {
+            throw new Error('SURPRISE_NOT_PENDING_PAYMENT');
+        }
+
+        return true;
     }
 
     static isExpired(surprise) {
