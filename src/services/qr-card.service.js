@@ -110,57 +110,191 @@ class QrCardService {
     static buildArtwork(type, accent) {
         const art = {
             birthday: `
-                <path d="M48 8 Q20 30 48 52 Q76 30 48 8Z"
-                      fill="#f5b4c5" stroke="${accent}" stroke-width="1.5"/>
-                <path d="M48 52 L44 70 M44 70 l-5 -7 M44 70 l5 -6"
-                      fill="none" stroke="${accent}"/>
-                <path d="M350 5 Q322 27 350 49 Q378 27 350 5Z"
-                      fill="#f6d9a7" stroke="#d7a44d" stroke-width="1.5"/>
-                <path d="M350 49 L354 68 M354 68 l-5 -6 M354 68 l5 -6"
-                      fill="none" stroke="#d7a44d"/>
-                ${Array.from({ length: 8 }, (_, i) => `
-                    <path transform="translate(${85 + i * 33} ${15 + (i % 3) * 17}) scale(.7)"
-                          d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z"
-                          fill="${accent}" opacity=".7"/>
-                `).join('')}
-                <g transform="translate(165 30)">
-                    <path d="M0 25 H70 V53 H0Z"
-                          fill="#f7c5d1" stroke="${accent}"/>
-                    <path d="M-5 25 Q35 15 75 25 L70 33 H0Z"
-                          fill="#fff" stroke="${accent}"/>
-                    <path d="M35 14 C22 3 30 -3 35 7 C40 -3 48 3 35 14Z"
-                          fill="#f2b34f"/>
-                    <path d="M35 15 V24" stroke="${accent}" stroke-width="2"/>
-                </g>
+                  <path d="M65 12
+                              C48 28 51 43 65 56
+                              C79 43 82 28 65 12Z"
+                        fill="#e8dfcc"
+                        stroke="#b08a4a"
+                        stroke-width="1.5"/>
+
+                  <path d="M65 56 L62 65 L67 63"
+                        fill="none"
+                        stroke="#b08a4a"
+                        stroke-width="1.2"/>
+
+                  <path d="M335 12
+                              C318 28 321 43 335 56
+                              C349 43 352 28 335 12Z"
+                        fill="#d9dfe7"
+                        stroke="#8795a7"
+                        stroke-width="1.5"/>
+
+                  <path d="M335 56 L338 65 L333 63"
+                        fill="none"
+                        stroke="#8795a7"
+                        stroke-width="1.2"/>
+
+                  <g fill="#c5a46d">
+                        <path d="M110 15 L112 21 L118 23 L112 25 L110 31 L108 25 L102 23 L108 21Z"/>
+                        <path d="M290 15 L292 21 L298 23 L292 25 L290 31 L288 25 L282 23 L288 21Z"/>
+                        <path d="M145 32 L147 36 L151 38 L147 40 L145 44 L143 40 L139 38 L143 36Z"/>
+                        <path d="M255 32 L257 36 L261 38 L257 40 L255 44 L253 40 L249 38 L253 36Z"/>
+                  </g>
+
+                  <g transform="translate(145 22)">
+
+                        <!-- Base del pastel -->
+                        <rect x="15" y="48"
+                              width="80" height="27"
+                              rx="3"
+                              fill="#e8dfcc"
+                              stroke="#b08a4a"
+                              stroke-width="1.5"/>
+
+                        <!-- Decoración inferior -->
+                        <path d="M15 67 H95"
+                              stroke="#b08a4a"
+                              stroke-width="1"
+                              opacity=".6"/>
+
+                        <!-- Crema superior -->
+                        <path d="M10 48
+                              Q55 37 100 48
+                              L95 55
+                              Q55 49 15 55Z"
+                              fill="#fffdf8"
+                              stroke="#b08a4a"
+                              stroke-width="1.5"/>
+
+                        <!-- Vela -->
+                        <rect x="52" y="25"
+                              width="6"
+                              height="18"
+                              rx="2"
+                              fill="#d9dfe7"
+                              stroke="#8795a7"
+                              stroke-width="1"/>
+
+                        <!-- Llama -->
+                        <path d="M55 23
+                              C47 15 56 10 55 4
+                              C64 12 64 18 55 23Z"
+                              fill="#c5a46d"/>
+
+                        <!-- Base de vela -->
+                        <path d="M48 43 H62"
+                              stroke="#b08a4a"
+                              stroke-width="1.5"/>
+                  </g>
             `,
             'destiny-ribbons': `
-                <path d="M15 20 C95 -8 110 105 200 50 S310 -5 385 25"
-                      fill="none" stroke="#e7a0b4" stroke-width="7"
-                      stroke-linecap="round"/>
-                <path d="M15 75 C95 105 120 -5 200 50 S310 105 385 70"
-                      fill="none" stroke="${accent}" stroke-width="4"
-                      stroke-linecap="round"/>
-                <path d="M200 38 C180 20 162 44 200 69 C238 44 220 20 200 38Z"
-                      fill="${accent}"/>
+                  <path d="M15 20 C95 -8 110 105 200 50"
+                        fill="none"
+                        stroke="#e7a0b4"
+                        stroke-width="7"
+                        stroke-linecap="round"
+                  />
+                  <path d="M15 75 C95 105 120 -5 200 50"
+                        fill="none"
+                        stroke="${accent}"
+                        stroke-width="4"
+                        stroke-linecap="round"
+                  />
+                  <g transform="translate(400 0) scale(-1 1)">
+                        <path d="M15 20 C95 -8 110 105 200 50"
+                              fill="none"
+                              stroke="#e7a0b4"
+                              stroke-width="7"
+                              stroke-linecap="round"
+                        />
+                        <path d="M15 75 C95 105 120 -5 200 50"
+                              fill="none"
+                              stroke="${accent}"
+                              stroke-width="4"
+                              stroke-linecap="round"
+                        />
+                  </g>
+                  <path d="M200 38 C180 20 162 44 200 69 C238 44 220 20 200 38Z"
+                        fill="${accent}"
+                  />
             `,
             'tree-of-love': `
-                <path d="M200 96 V48 M200 67 L160 35 M200 62 L238 28
-                         M160 35 L140 22 M160 35 L170 14
-                         M238 28 L230 12 M238 28 L260 19"
-                      fill="none" stroke="#98745d" stroke-width="4"
-                      stroke-linecap="round"/>
-                <g fill="#d989a1" stroke="${accent}" stroke-width="1">
-                    <circle cx="140" cy="20" r="12"/>
-                    <circle cx="170" cy="13" r="13"/>
-                    <circle cx="230" cy="12" r="13"/>
-                    <circle cx="260" cy="19" r="12"/>
-                    <circle cx="160" cy="35" r="13"/>
-                    <circle cx="238" cy="28" r="14"/>
-                </g>
-                <path d="M200 44 C183 28 170 49 200 69 C230 49 217 28 200 44Z"
-                      fill="${accent}"/>
-                <path d="M170 96 Q200 83 230 96"
-                      fill="none" stroke="#98745d" stroke-width="3"/>
+                  <path d="M200 96
+                              C194 78 196 63 200 49
+                              C189 38 175 30 160 22
+                              M200 53
+                              C215 39 230 30 245 22
+                              M198 68
+                              C180 60 165 52 150 42
+                              M202 65
+                              C220 56 237 47 253 38
+                              M200 48
+                              C200 34 200 25 200 17"
+                        fill="none"
+                        stroke="#79513d"
+                        stroke-width="5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"/>
+
+                  <g fill="none"
+                        stroke="#98705a"
+                        stroke-width="2.5"
+                        stroke-linecap="round">
+                        <path d="M160 22 L145 15 M160 22 L168 9"/>
+                        <path d="M245 22 L258 13 M245 22 L238 8"/>
+                        <path d="M150 42 L137 32 M150 42 L158 29"/>
+                        <path d="M253 38 L267 27 M253 38 L245 25"/>
+                        <path d="M200 17 L190 8 M200 17 L210 7"/>
+                  </g>
+
+                  <g stroke="#c83d63"
+                        stroke-width=".7"
+                        stroke-opacity=".25">
+
+                        <g fill="#e7a0b4">
+                              <path d="M145 8 C138 1 131 9 145 19 C159 9 152 1 145 8Z"/>
+                              <path d="M168 2 C161 -5 154 3 168 13 C182 3 175 -5 168 2Z"/>
+                              <path d="M238 3 C231 -4 224 4 238 14 C252 4 245 -4 238 3Z"/>
+                              <path d="M258 8 C251 1 244 9 258 19 C272 9 265 1 258 8Z"/>
+
+                              <path d="M137 25 C130 18 123 26 137 36 C151 26 144 18 137 25Z"/>
+                              <path d="M158 22 C151 15 144 23 158 33 C172 23 165 15 158 22Z"/>
+                              <path d="M245 20 C238 13 231 21 245 31 C259 21 252 13 245 20Z"/>
+                              <path d="M267 23 C260 16 253 24 267 34 C281 24 274 16 267 23Z"/>
+                        </g>
+
+                        <g fill="#d86b91">
+                              <path d="M125 17 C118 10 111 18 125 28 C139 18 132 10 125 17Z"/>
+                              <path d="M181 15 C174 8 167 16 181 26 C195 16 188 8 181 15Z"/>
+                              <path d="M220 15 C213 8 206 16 220 26 C234 16 227 8 220 15Z"/>
+                              <path d="M275 17 C268 10 261 18 275 28 C289 18 282 10 275 17Z"/>
+
+                              <path d="M150 36 C143 29 136 37 150 47 C164 37 157 29 150 36Z"/>
+                              <path d="M174 32 C167 25 160 33 174 43 C188 33 181 25 174 32Z"/>
+                              <path d="M226 32 C219 25 212 33 226 43 C240 33 233 25 226 32Z"/>
+                              <path d="M250 36 C243 29 236 37 250 47 C264 37 257 29 250 36Z"/>
+                        </g>
+
+                        <g fill="#c83d63">
+                              <path d="M200 22 C188 10 177 23 200 40 C223 23 212 10 200 22Z"/>
+                              <path d="M184 44 C172 32 161 45 184 62 C207 45 196 32 184 44Z"/>
+                              <path d="M216 44 C204 32 193 45 216 62 C239 45 228 32 216 44Z"/>
+                        </g>
+
+                        <path d="M200 43
+                              C183 26 169 47 200 68
+                              C231 47 217 26 200 43Z"
+                              fill="#b83259"
+                              stroke="#9e2849"
+                              stroke-width="1"/>
+                  </g>
+
+                  <path d="M170 96
+                              Q200 83 230 96"
+                        fill="none"
+                        stroke="#79513d"
+                        stroke-width="3"
+                        stroke-linecap="round"/>
             `,
             'love-letter': `
                 <path d="M154 16 H246 V79 H154Z"
