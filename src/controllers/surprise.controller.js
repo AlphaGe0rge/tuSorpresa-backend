@@ -281,7 +281,8 @@ class SurpriseController {
                 SURPRISE_EXPIRED: 410,
                 PHOTOS_REQUIRED: 400,
                 TOO_MANY_PHOTOS: 400,
-                INVALID_PHOTO_TYPE: 400
+                INVALID_PHOTO_TYPE: 400,
+                PHOTO_PROCESSING_FAILED: 400
             };
 
             const status = statusCodes[error.message] || 500;
@@ -343,7 +344,8 @@ class SurpriseController {
                 TOO_MANY_PHOTOS: 400,
                 INVALID_PHOTO_TYPE: 400,
                 PHOTO_NOT_FOUND: 404,
-                INVALID_REMOVED_PHOTO_KEYS: 400
+                INVALID_REMOVED_PHOTO_KEYS: 400,
+                PHOTO_PROCESSING_FAILED: 400
             };
 
             const status = statusCodes[error.message] || 500;
@@ -401,7 +403,8 @@ class SurpriseController {
                 TOO_MANY_PHOTOS: 400,
                 INVALID_PHOTO_TYPE: 400,
                 PHOTO_NOT_FOUND: 404,
-                INVALID_REMOVED_PHOTO_KEYS: 400
+                INVALID_REMOVED_PHOTO_KEYS: 400,
+                PHOTO_PROCESSING_FAILED: 400
             };
 
             const status = statusCodes[error.message] || 500;

@@ -2,6 +2,7 @@ const crypto = require('crypto');
 
 const Surprise = require('../models/surprise.model');
 const R2Service = require('./r2.service');
+const sharp = require('sharp');
 const { User } = require('../models');
 const sequelize = require('../config/database');
 const LegalConsent = require('../models/legal-consent.model');
@@ -360,14 +361,17 @@ class SurpriseService {
                     throw new Error('INVALID_PHOTO_TYPE');
                 }
 
-                const fileName = `${crypto.randomUUID()}.${extension}`;
+                // Optimizar fotografía
+                const optimizedPhoto = await this.optimizePhoto(file);
+
+                const fileName = `${crypto.randomUUID()}.${optimizedPhoto.extension}`;
 
                 const key = `surprises/${surprise.publicToken}/${fileName}`;
 
                 const photo = await R2Service.upload(
                     key,
-                    file.buffer,
-                    file.mimetype
+                    optimizedPhoto.buffer,
+                    optimizedPhoto.mimetype
                 );
 
                 uploadedPhotos.push(photo);
@@ -802,6 +806,54 @@ class SurpriseService {
             dynamicData: data.dynamicData || {}
         };
     }
+
+    static async optimizePhoto(file) {
+
+        const allowedTypes = [
+            'image/jpg',
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ];
+
+        if (!allowedTypes.includes(file.mimetype)) {
+            throw new Error('INVALID_PHOTO_TYPE');
+        }
+
+        try {
+
+            const optimizedBuffer = await sharp(file.buffer)
+                .rotate()
+                .resize({
+                    width: 1600,
+                    height: 1600,
+                    fit: 'inside',
+                    withoutEnlargement: true
+                })
+                .webp({
+                    quality: 82,
+                    effort: 4
+                })
+                .toBuffer();
+
+            return {
+                buffer: optimizedBuffer,
+                mimetype: 'image/webp',
+                extension: 'webp'
+            };
+
+        } catch (error) {
+
+            if (error.message === 'INVALID_PHOTO_TYPE') {
+                throw error;
+            }
+
+            console.error('Unable to optimize photo:', error);
+
+            throw new Error('PHOTO_PROCESSING_FAILED');
+        }
+    }
+    
 }
 
 module.exports = SurpriseService;
