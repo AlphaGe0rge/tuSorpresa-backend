@@ -257,82 +257,154 @@ class QrCardService {
                   />
             `,
             'tree-of-love': `
-                  <path d="M200 96
-                              C194 78 196 63 200 49
-                              C189 38 175 30 160 22
-                              M200 53
-                              C215 39 230 30 245 22
-                              M198 68
-                              C180 60 165 52 150 42
-                              M202 65
-                              C220 56 237 47 253 38
-                              M200 48
-                              C200 34 200 25 200 17"
+                  <defs>
+
+                        <radialGradient id="heartGlow">
+                              <stop offset="0%" stop-color="#ff9dbd"/>
+                              <stop offset="70%" stop-color="#ef477b"/>
+                              <stop offset="100%" stop-color="#c92d60"/>
+                        </radialGradient>
+
+                        <linearGradient id="treeTrunk"
+                                          x1="0" y1="0"
+                                          x2="1" y2="0">
+                              <stop offset="0%" stop-color="#75452f"/>
+                              <stop offset="45%" stop-color="#b17a57"/>
+                              <stop offset="100%" stop-color="#68402d"/>
+                        </linearGradient>
+
+                        <filter id="softGlow">
+                              <feGaussianBlur stdDeviation="2.5"/>
+                        </filter>
+
+                        <path id="leafHeart"
+                              d="M0 0
+                              C-10 -12 -23 -4 -18 8
+                              C-14 17 0 26 0 26
+                              C0 26 14 17 18 8
+                              C23 -4 10 -12 0 0Z"/>
+
+                  </defs>
+
+                  <ellipse cx="200" cy="37"
+                              rx="78" ry="30"
+                              fill="#f75c91"
+                              opacity=".12"
+                              filter="url(#softGlow)"/>
+
+                  <path d="M196 104
+                              C202 84 198 70 200 53
+                              C198 39 186 27 174 20
+                              M200 56
+                              C213 42 227 30 240 20
+                              M198 73
+                              C181 62 168 52 155 40
+                              M201 81
+                              C218 68 232 57 248 45"
                         fill="none"
-                        stroke="#79513d"
+                        stroke="url(#treeTrunk)"
                         stroke-width="5"
                         stroke-linecap="round"
                         stroke-linejoin="round"/>
 
                   <g fill="none"
-                        stroke="#98705a"
+                        stroke="#956246"
                         stroke-width="2.5"
                         stroke-linecap="round">
-                        <path d="M160 22 L145 15 M160 22 L168 9"/>
-                        <path d="M245 22 L258 13 M245 22 L238 8"/>
-                        <path d="M150 42 L137 32 M150 42 L158 29"/>
-                        <path d="M253 38 L267 27 M253 38 L245 25"/>
-                        <path d="M200 17 L190 8 M200 17 L210 7"/>
+
+                        <path d="M174 20 L157 16 M174 20 L181 8"/>
+                        <path d="M240 20 L251 13 M240 20 L235 8"/>
+                        <path d="M155 40 L142 35 M155 40 L150 28"/>
+                        <path d="M248 45 L262 38 M248 45 L253 32"/>
+                        <path d="M200 53 L200 31"/>
+
                   </g>
 
-                  <g stroke="#c83d63"
-                        stroke-width=".7"
-                        stroke-opacity=".25">
+                  <g>
 
-                        <g fill="#e7a0b4">
-                              <path d="M145 8 C138 1 131 9 145 19 C159 9 152 1 145 8Z"/>
-                              <path d="M168 2 C161 -5 154 3 168 13 C182 3 175 -5 168 2Z"/>
-                              <path d="M238 3 C231 -4 224 4 238 14 C252 4 245 -4 238 3Z"/>
-                              <path d="M258 8 C251 1 244 9 258 19 C272 9 265 1 258 8Z"/>
+                        <use href="#leafHeart"
+                              transform="translate(155 15) scale(.42)"
+                              fill="#ef477b"/>
 
-                              <path d="M137 25 C130 18 123 26 137 36 C151 26 144 18 137 25Z"/>
-                              <path d="M158 22 C151 15 144 23 158 33 C172 23 165 15 158 22Z"/>
-                              <path d="M245 20 C238 13 231 21 245 31 C259 21 252 13 245 20Z"/>
-                              <path d="M267 23 C260 16 253 24 267 34 C281 24 274 16 267 23Z"/>
-                        </g>
+                        <use href="#leafHeart"
+                              transform="translate(180 5) scale(.48)"
+                              fill="#f56a99"/>
 
-                        <g fill="#d86b91">
-                              <path d="M125 17 C118 10 111 18 125 28 C139 18 132 10 125 17Z"/>
-                              <path d="M181 15 C174 8 167 16 181 26 C195 16 188 8 181 15Z"/>
-                              <path d="M220 15 C213 8 206 16 220 26 C234 16 227 8 220 15Z"/>
-                              <path d="M275 17 C268 10 261 18 275 28 C289 18 282 10 275 17Z"/>
+                        <use href="#leafHeart"
+                              transform="translate(205 3) scale(.44)"
+                              fill="#e93e78"/>
 
-                              <path d="M150 36 C143 29 136 37 150 47 C164 37 157 29 150 36Z"/>
-                              <path d="M174 32 C167 25 160 33 174 43 C188 33 181 25 174 32Z"/>
-                              <path d="M226 32 C219 25 212 33 226 43 C240 33 233 25 226 32Z"/>
-                              <path d="M250 36 C243 29 236 37 250 47 C264 37 257 29 250 36Z"/>
-                        </g>
+                        <use href="#leafHeart"
+                              transform="translate(235 7) scale(.46)"
+                              fill="#ff8eae"/>
 
-                        <g fill="#c83d63">
-                              <path d="M200 22 C188 10 177 23 200 40 C223 23 212 10 200 22Z"/>
-                              <path d="M184 44 C172 32 161 45 184 62 C207 45 196 32 184 44Z"/>
-                              <path d="M216 44 C204 32 193 45 216 62 C239 45 228 32 216 44Z"/>
-                        </g>
+                        <use href="#leafHeart"
+                              transform="translate(253 18) scale(.38)"
+                              fill="#e94378"/>
 
-                        <path d="M200 43
-                              C183 26 169 47 200 68
-                              C231 47 217 26 200 43Z"
-                              fill="#b83259"
-                              stroke="#9e2849"
-                              stroke-width="1"/>
+
+                        <use href="#leafHeart"
+                              transform="translate(140 30) scale(.44)"
+                              fill="#ff8eae"/>
+
+                        <use href="#leafHeart"
+                              transform="translate(165 27) scale(.52)"
+                              fill="#e94378"/>
+
+                        <use href="#leafHeart"
+                              transform="translate(190 23) scale(.48)"
+                              fill="#f75c91"/>
+
+                        <use href="#leafHeart"
+                              transform="translate(218 24) scale(.53)"
+                              fill="#d9326c"/>
+
+                        <use href="#leafHeart"
+                              transform="translate(242 31) scale(.48)"
+                              fill="#f56a99"/>
+
+                        <use href="#leafHeart"
+                              transform="translate(263 34) scale(.40)"
+                              fill="#e94378"/>
+
+
+                        <use href="#leafHeart"
+                              transform="translate(160 45) scale(.40)"
+                              fill="#d9326c"/>
+
+                        <use href="#leafHeart"
+                              transform="translate(185 42) scale(.48)"
+                              fill="#ff8eae"/>
+
+                        <use href="#leafHeart"
+                              transform="translate(215 43) scale(.45)"
+                              fill="#ef477b"/>
+
+                        <use href="#leafHeart"
+                              transform="translate(240 48) scale(.42)"
+                              fill="#d9326c"/>
+
                   </g>
 
-                  <path d="M170 96
-                              Q200 83 230 96"
-                        fill="none"
-                        stroke="#79513d"
-                        stroke-width="3"
-                        stroke-linecap="round"/>
+                  <path d="M200 48
+                              C184 33 172 49 200 70
+                              C228 49 216 33 200 48Z"
+                        fill="#d8326c"
+                        stroke="#ff8eae"
+                        stroke-width="1"/>
+
+                  <g fill="#f7b95b">
+
+                        <path d="M126 25 L129 31 L135 34 L129 37 L126 43
+                              L123 37 L117 34 L123 31Z"/>
+
+                        <path d="M275 22 L278 28 L284 31 L278 34 L275 40
+                              L272 34 L266 31 L272 28Z"/>
+
+                        <circle cx="145" cy="55" r="2"/>
+                        <circle cx="256" cy="57" r="2"/>
+
+                  </g>
             `,
             'love-letter': `
                 <path d="M154 16 H246 V79 H154Z"
