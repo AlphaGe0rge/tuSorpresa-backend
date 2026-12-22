@@ -110,81 +110,119 @@ class QrCardService {
     static buildArtwork(type, accent) {
         const art = {
             birthday: `
-                  <path d="M65 12
-                              C48 28 51 43 65 56
-                              C79 43 82 28 65 12Z"
-                        fill="#e8dfcc"
-                        stroke="#b08a4a"
+
+                  <path d="M48 10
+                        C35 22 32 35 48 53
+                        C64 35 61 22 48 10Z"
+                        fill="#f7e5c3"
+                        stroke="#d6ad63"
                         stroke-width="1.5"/>
 
-                  <path d="M65 56 L62 65 L67 63"
+                  <path d="M48 53 L45 67
+                        M45 67 L41 62
+                        M45 67 L49 62"
                         fill="none"
-                        stroke="#b08a4a"
+                        stroke="#d6ad63"
                         stroke-width="1.2"/>
 
-                  <path d="M335 12
-                              C318 28 321 43 335 56
-                              C349 43 352 28 335 12Z"
-                        fill="#d9dfe7"
-                        stroke="#8795a7"
+                  <path d="M352 8
+                        C339 20 336 34 352 51
+                        C368 34 365 20 352 8Z"
+                        fill="#f7e5c3"
+                        stroke="#d6ad63"
                         stroke-width="1.5"/>
 
-                  <path d="M335 56 L338 65 L333 63"
+                  <path d="M352 51 L355 66
+                        M355 66 L351 61
+                        M355 66 L359 61"
                         fill="none"
-                        stroke="#8795a7"
+                        stroke="#d6ad63"
                         stroke-width="1.2"/>
 
-                  <g fill="#c5a46d">
-                        <path d="M110 15 L112 21 L118 23 L112 25 L110 31 L108 25 L102 23 L108 21Z"/>
-                        <path d="M290 15 L292 21 L298 23 L292 25 L290 31 L288 25 L282 23 L288 21Z"/>
-                        <path d="M145 32 L147 36 L151 38 L147 40 L145 44 L143 40 L139 38 L143 36Z"/>
-                        <path d="M255 32 L257 36 L261 38 L257 40 L255 44 L253 40 L249 38 L253 36Z"/>
-                  </g>
+                  <g transform="translate(165 19)">
 
-                  <g transform="translate(145 22)">
-
-                        <!-- Base del pastel -->
-                        <rect x="15" y="48"
-                              width="80" height="27"
-                              rx="3"
-                              fill="#e8dfcc"
-                              stroke="#b08a4a"
-                              stroke-width="1.5"/>
-
-                        <!-- Decoración inferior -->
-                        <path d="M15 67 H95"
-                              stroke="#b08a4a"
-                              stroke-width="1"
-                              opacity=".6"/>
-
-                        <!-- Crema superior -->
-                        <path d="M10 48
-                              Q55 37 100 48
-                              L95 55
-                              Q55 49 15 55Z"
-                              fill="#fffdf8"
-                              stroke="#b08a4a"
-                              stroke-width="1.5"/>
-
-                        <!-- Vela -->
-                        <rect x="52" y="25"
-                              width="6"
-                              height="18"
-                              rx="2"
-                              fill="#d9dfe7"
-                              stroke="#8795a7"
+                        <path d="M-12 69
+                              Q35 75 82 69
+                              L76 73
+                              Q35 78 -6 73Z"
+                              fill="#e8dfd2"
+                              stroke="#bda77e"
                               stroke-width="1"/>
 
-                        <!-- Llama -->
-                        <path d="M55 23
-                              C47 15 56 10 55 4
-                              C64 12 64 18 55 23Z"
-                              fill="#c5a46d"/>
+                        <path d="M5 48
+                              Q35 44 65 48
+                              L62 65
+                              Q35 69 8 65Z"
+                              fill="#f4eadc"
+                              stroke="#bda77e"
+                              stroke-width="1.2"/>
 
-                        <!-- Base de vela -->
-                        <path d="M48 43 H62"
-                              stroke="#b08a4a"
-                              stroke-width="1.5"/>
+                        <path d="M3 48
+                              Q35 40 67 48
+                              Q65 53 58 52
+                              Q50 58 43 52
+                              Q35 58 27 52
+                              Q18 57 10 52
+                              Q5 53 3 48Z"
+                              fill="#fffaf2"
+                              stroke="#bda77e"
+                              stroke-width="1"/>
+
+                        <path d="M14 30
+                              Q35 26 56 30
+                              L54 43
+                              Q35 46 16 43Z"
+                              fill="#e8dfd2"
+                              stroke="#bda77e"
+                              stroke-width="1.2"/>
+
+                        <path d="M12 30
+                              Q35 23 58 30
+                              Q56 34 51 34
+                              Q45 38 40 34
+                              Q35 38 29 34
+                              Q22 38 17 34
+                              Q13 34 12 30Z"
+                              fill="#fffaf2"
+                              stroke="#bda77e"
+                              stroke-width="1"/>
+
+                        <g fill="#c6a568">
+                              <circle cx="23" cy="40" r="1"/>
+                              <circle cx="35" cy="40" r="1"/>
+                              <circle cx="47" cy="40" r="1"/>
+                              <circle cx="19" cy="58" r="1"/>
+                              <circle cx="35" cy="60" r="1"/>
+                              <circle cx="51" cy="58" r="1"/>
+                        </g>
+
+                        <rect x="32.5" y="12"
+                              width="5" height="11"
+                              rx="1.5"
+                              fill="#c6a568"/>
+
+                        <path d="M35 0
+                              C29 7 30 12 35 15
+                              C40 11 41 6 35 0Z"
+                              fill="#d9a441"/>
+
+                        <path d="M35 5
+                              C33 8 34 10 35 11
+                              C37 9 36 7 35 5Z"
+                              fill="#fff2ce"/>
+
+                  </g>
+
+                  <g fill="#d6ad63" opacity=".75">
+                        <path d="M90 12 L92 17 L97 19 L92 21 L90 26 L88 21 L83 19 L88 17Z"/>
+                        <path d="M120 30 L122 34 L126 36 L122 38 L120 42 L118 38 L114 36 L118 34Z"/>
+                        <path d="M280 12 L282 17 L287 19 L282 21 L280 26 L278 21 L273 19 L278 17Z"/>
+                        <path d="M310 30 L312 34 L316 36 L312 38 L310 42 L308 38 L304 36 L308 34Z"/>
+                  </g>
+
+                  <g fill="#d6ad63" opacity=".9">
+                        <path d="M145 20 L147 24 L151 26 L147 28 L145 32 L143 28 L139 26 L143 24Z"/>
+                        <path d="M255 20 L257 24 L261 26 L257 28 L255 32 L253 28 L249 26 L253 24Z"/>
                   </g>
             `,
             'destiny-ribbons': `
@@ -511,14 +549,13 @@ class QrCardService {
                               Escanea para descubrir
                         </text>
 
-                        <image
-                              href="${logoDataUri}"
-                              xlink:href="${logoDataUri}"
-                              x="130"
-                              y="446"
-                              width="140"
-                              height="40"
-                              preserveAspectRatio="xMidYMid meet"
+                        <image href="${logoDataUri}"
+                               xlink:href="${logoDataUri}"
+                               x="130"
+                               y="446"
+                               width="140"
+                               height="40"
+                               preserveAspectRatio="xMidYMid meet"
                         />
                   </g>
             </svg>`;
