@@ -417,10 +417,19 @@ class QrCardService {
                   <g clip-path="url(#cardClip)">
                         <rect width="400" height="500" fill="#ffffff"/>
 
-                        <circle cx="-4" cy="-4" r="76"
-                              fill="${theme.background}" opacity=".85"/>
-                        <circle cx="405" cy="505" r="76"
-                              fill="${theme.background}" opacity=".85"/>
+                        <circle cx="10"
+                                cy="-2"
+                                r="70"
+                                fill="${theme.background}"
+                                opacity=".85"
+                        />
+
+                        <circle cx="395"
+                                cy="505"
+                                r="70"
+                                fill="${theme.background}"
+                                opacity=".85"
+                        />
 
                         <rect x="8" y="0" width="5" height="500"
                               fill="${theme.frame}" opacity=".22"/>
@@ -431,56 +440,77 @@ class QrCardService {
                               rx="24" fill="none"
                               stroke="${theme.frame}" stroke-width="1"/>
 
-                        <svg x="22" y="15" width="356" height="72"
-                              viewBox="0 0 400 100"
-                              preserveAspectRatio="xMidYMid meet">
-                              ${artwork}
+                        <svg x="23"
+                             y="23"
+                             width="354"
+                             height="72"
+                             viewBox="0 0 400 100"
+                             preserveAspectRatio="xMidYMid meet">
+                             ${artwork}
                         </svg>
 
-                        <text x="200" y="104" text-anchor="middle"
-                              font-family="Noto Serif, serif"
-                              font-size="9" font-weight="700"
+                        <text x="200" y="104"
+                              text-anchor="middle"
+                              font-family="Arial, sans-serif"
+                              font-size="9"
+                              font-weight="700"
                               letter-spacing="1.6"
-                              fill="${theme.accent}">${eyebrow}</text>
+                              fill="${theme.accent}">
+                              ${eyebrow}
+                        </text>
 
-                        <text x="200" y="128" text-anchor="middle"
-                              font-family="Noto Serif, serif"
-                              font-size="23" font-weight="700"
-                              fill="${theme.text}">${title}</text>
+                        <text x="200" y="128"
+                              text-anchor="middle"
+                              font-family="Georgia, 'Times New Roman', serif"
+                              font-size="23"
+                              font-weight="700"
+                              fill="${theme.text}">
+                              ${title}
+                        </text>
 
-                        <text x="200" y="153" text-anchor="middle"
-                              font-family="Noto Serif, serif"
+                        <text x="200" y="153"
+                              text-anchor="middle"
+                              font-family="Georgia, 'Times New Roman', serif"
                               font-size="11"
-                              fill="${theme.muted}">${subtitle}</text>
+                              fill="${theme.muted}">
+                              ${subtitle}
+                        </text>
 
-                        <rect x="164" y="176" width="72" height="2"
-                              fill="${theme.frame}"/>
+                        <rect x="23"
+                              y="194"
+                              width="354"
+                              height="232"
+                              rx="15"
+                              fill="#ffffff"
+                              stroke="${theme.frame}"
+                              stroke-width="1"
+                        />
 
-                        <rect x="22" y="194" width="356" height="232"
-                              rx="15" fill="#ffffff"
-                              stroke="${theme.frame}" stroke-width="1"/>
+                        <image href="${qrHref}"
+                               xlink:href="${qrHref}"
+                               x="97"
+                               y="207"
+                               width="206"
+                               height="206"
+                               preserveAspectRatio="xMidYMid meet"
+                        />
 
-                        <image href="${qrHref}" x="97" y="207"
-                              width="206" height="206"
-                              preserveAspectRatio="xMidYMid meet"/>
-
-                        <text x="200" y="448" text-anchor="middle"
-                              font-family="Noto Serif, serif"
-                              font-size="12" font-weight="700"
-                              fill="${theme.text}">Escanea para descubrir</text>
-
-                        <text x="200" y="461" text-anchor="middle"
-                              font-family="Noto Serif, serif"
-                              font-size="11"
-                              fill="${theme.accent}">tu sorpresa</text>
+                        <text x="200" y="448"
+                              text-anchor="middle"
+                              font-family="Georgia, 'Times New Roman', serif"
+                              font-size="12"
+                              font-weight="700"
+                              fill="${theme.accent}">
+                              Escanea para descubrir
+                        </text>
 
                         <image
                               href="${logoDataUri}"
                               xlink:href="${logoDataUri}"
-                              x="125"
-                              y="470"
-                              width="150"
-                              height="25"
+                              x="130"
+                              y="441"
+                              width="140"
+                              height="40"
                               preserveAspectRatio="xMidYMid meet"
                         />
                   </g>
