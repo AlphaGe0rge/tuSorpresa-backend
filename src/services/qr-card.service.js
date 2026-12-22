@@ -476,8 +476,15 @@ class QrCardService {
                               ${subtitle}
                         </text>
 
+                        <rect x="164"
+                              y="185"
+                              width="72"
+                              height="2"
+                              fill="${theme.frame}"
+                        />
+
                         <rect x="23"
-                              y="194"
+                              y="199"
                               width="354"
                               height="232"
                               rx="15"
@@ -508,7 +515,7 @@ class QrCardService {
                               href="${logoDataUri}"
                               xlink:href="${logoDataUri}"
                               x="130"
-                              y="441"
+                              y="446"
                               width="140"
                               height="40"
                               preserveAspectRatio="xMidYMid meet"
