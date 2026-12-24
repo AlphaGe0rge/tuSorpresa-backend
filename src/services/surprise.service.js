@@ -82,6 +82,7 @@ class SurpriseService {
                 editToken,
                 status: surprise.status,
                 template: surprise.template,
+                createdAt: surprise.createdAt,
                 requiresPayment: !isAdmin
             };
 
