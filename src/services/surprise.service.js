@@ -1,12 +1,10 @@
 const crypto = require('crypto');
 
-const Surprise = require('../models/surprise.model');
 const R2Service = require('./r2.service');
 const sharp = require('sharp');
-const { User } = require('../models');
+const { User, LegalDocument, Surprise, LegalConsent } = require('../models');
 const sequelize = require('../config/database');
-const LegalConsent = require('../models/legal-consent.model');
-
+const { Op } = require('sequelize');
 class SurpriseService {
 
     static generateToken() {
@@ -16,20 +14,18 @@ class SurpriseService {
     static hashEditToken(token) {
         return crypto.createHash('sha512').update(token).digest('hex');
     }
-
+    
     static async create(data, userId = null, metadata = {}) {
 
         this.validateData(data);
-        this.validateLegalConsents(data);
+
+        const legalConsents = this.validateLegalConsents(data);
 
         const normalizedUserId = userId || null;
-        const TERMS_VERSION = '1.0';
-        const PRIVACY_VERSION = '1.0';
 
         let isAdmin = false;
 
         if (normalizedUserId) {
-
             const user = await User.findByPk(normalizedUserId, {
                 attributes: ['id', 'roles', 'status']
             });
@@ -45,6 +41,43 @@ class SurpriseService {
 
         try {
 
+            const legalDocuments = await LegalDocument.findAll({
+                where: {
+                    type: {
+                        [Op.in]: ['TERMS', 'PRIVACY', 'REFUND', 'DELIVERY']
+                    },
+                    status: 'ACTIVE'
+                },
+                transaction
+            });
+
+            const documentTypes = [
+                'TERMS',
+                'PRIVACY',
+                'REFUND',
+                'DELIVERY'
+            ];
+
+            const documentsByType = {};
+
+            for (const type of documentTypes) {
+                const documents = legalDocuments.filter(
+                    document => document.type === type
+                );
+
+                if (documents.length !== 1) {
+                    throw new Error('LEGAL_DOCUMENT_CONFIGURATION_INVALID');
+                }
+
+                documentsByType[type] = documents[0];
+            }
+
+            const termsDocument = documentsByType.TERMS;
+            const privacyDocument = documentsByType.PRIVACY;
+            const refundDocument = documentsByType.REFUND;
+            const deliveryDocument = documentsByType.DELIVERY;
+
+            // Crear sorpresa.
             const surprise = await Surprise.create({
                 userId: normalizedUserId,
                 template: data.template,
@@ -61,15 +94,26 @@ class SurpriseService {
                 status: isAdmin ? 'ACTIVE' : 'PENDING_PAYMENT'
             }, { transaction });
 
+            // Registrar aceptación de documentos.
             await LegalConsent.create({
                 surpriseId: surprise.id,
                 userId: normalizedUserId,
                 email: data.email.trim().toLowerCase(),
-                termsAccepted: true,
-                privacyAuthorized: true,
-                contentRightsConfirmed: true,
-                termsVersion: TERMS_VERSION,
-                privacyVersion: PRIVACY_VERSION,
+
+                termsAccepted: legalConsents.termsAccepted,
+                privacyAuthorized: legalConsents.privacyAuthorized,
+                contentRightsConfirmed: legalConsents.contentRightsConfirmed,
+
+                termsVersion: termsDocument.version,
+                privacyVersion: privacyDocument.version,
+                refundVersion: refundDocument.version,
+                deliveryVersion: deliveryDocument.version,
+
+                termsDocumentId: termsDocument.id,
+                privacyDocumentId: privacyDocument.id,
+                refundDocumentId: refundDocument.id,
+                deliveryDocumentId: deliveryDocument.id,
+
                 ipAddress: metadata.ipAddress || null,
                 userAgent: metadata.userAgent || null
             }, { transaction });
@@ -696,10 +740,11 @@ class SurpriseService {
     static validateLegalConsents(data) {
         const consents = data?.legalConsents;
 
-        if (!consents || consents.termsAccepted !== true || 
-            consents.privacyAuthorized !== true || consents.contentRightsConfirmed !== true) {
+        if (!consents || consents.termsAccepted !== true || consents.privacyAuthorized !== true || consents.contentRightsConfirmed !== true) {
             throw new Error('LEGAL_CONSENTS_REQUIRED');
         }
+
+        return consents;
     }
 
     static validateData(data) {

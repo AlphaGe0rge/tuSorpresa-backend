@@ -1,4 +1,6 @@
 
+require('dotenv').config();
+
 const { Sequelize } = require('sequelize');
 
 const databaseUrl = process.env.MYSQL_PRIVATE_URL || process.env.DATABASE_URL;
