@@ -2,10 +2,36 @@ const crypto = require('crypto');
 
 const R2Service = require('./r2.service');
 const sharp = require('sharp');
-const { User, LegalDocument, Surprise, LegalConsent } = require('../models');
+const { User, LegalDocument, Surprise, LegalConsent, Payment } = require('../models');
 const sequelize = require('../config/database');
 const { Op } = require('sequelize');
 class SurpriseService {
+
+    static getPlanDetails(plan) {
+
+        const plans = {
+            '30-days': {
+                priceCop: 19990,
+                durationDays: 30
+            },
+            permanent: {
+                priceCop: 48990,
+                durationDays: null
+            },
+            'permanent-upgrade': {
+                priceCop: 35000,
+                durationDays: null
+            }
+        };
+
+        const selectedPlan = plans[plan];
+
+        if (!selectedPlan) {
+            throw new Error('INVALID_SURPRISE_PLAN');
+        }
+
+        return selectedPlan;
+    }
 
     static generateToken() {
         return crypto.randomBytes(32).toString('hex');
@@ -21,16 +47,44 @@ class SurpriseService {
 
         const legalConsents = this.validateLegalConsents(data);
 
-        const normalizedUserId = userId || null;
+        let normalizedUserId = userId || null;
 
         let isAdmin = false;
+        let isAdminCreatingForSelf = false;
+        let isAdminCreatingForClient = false;
 
         if (normalizedUserId) {
             const user = await User.findByPk(normalizedUserId, {
-                attributes: ['id', 'roles', 'status']
+                attributes: ['id', 'email', 'roles', 'status']
             });
 
-            isAdmin = user?.status === 'ACTIVE' && user?.roles === 'ADMIN';
+            if (!user || user.status !== 'ACTIVE') {
+                throw new Error('USER_NOT_FOUND_OR_INACTIVE');
+            }
+
+            isAdmin = user.roles === 'ADMIN';
+
+            if (isAdmin) {
+                const adminEmail = user.email.trim().toLowerCase();
+                const providedEmail = data.email.trim().toLowerCase();
+
+                isAdminCreatingForSelf = adminEmail === providedEmail;
+                isAdminCreatingForClient = !isAdminCreatingForSelf;
+
+                if (isAdminCreatingForClient) {
+                    normalizedUserId = null;
+                }
+            }
+        }
+
+        let planDetails = null;
+
+        if (isAdminCreatingForClient) {
+            if (!['30-days', 'permanent'].includes(data.plan)) {
+                throw new Error('INVALID_SURPRISE_PLAN');
+            }
+
+            planDetails = getPlanDetails(data.plan);
         }
 
         const publicToken = this.generateToken();
@@ -77,7 +131,6 @@ class SurpriseService {
             const refundDocument = documentsByType.REFUND;
             const deliveryDocument = documentsByType.DELIVERY;
 
-            // Crear sorpresa.
             const surprise = await Surprise.create({
                 userId: normalizedUserId,
                 template: data.template,
@@ -90,11 +143,12 @@ class SurpriseService {
                 dynamicData: data.dynamicData || {},
                 title: data.title || null,
                 message: data.message || null,
-                expiresAt: isAdmin ? null : (data.expiresAt || null),
+
+                expiresAt: null,
+
                 status: isAdmin ? 'ACTIVE' : 'PENDING_PAYMENT'
             }, { transaction });
 
-            // Registrar aceptación de documentos.
             await LegalConsent.create({
                 surpriseId: surprise.id,
                 userId: normalizedUserId,
@@ -117,6 +171,29 @@ class SurpriseService {
                 ipAddress: metadata.ipAddress || null,
                 userAgent: metadata.userAgent || null
             }, { transaction });
+
+            if (isAdminCreatingForClient) {
+
+                const expiresAt = planDetails.durationDays ? new Date(surprise.createdAt.getTime() + planDetails.durationDays * 24 * 60 * 60 * 1000): null;
+                const gracePeriodEndsAt = expiresAt ? new Date(expiresAt.getTime() + 20 * 24 * 60 * 60 * 1000) : null;
+
+                await surprise.update({expiresAt, gracePeriodEndsAt}, { transaction });
+
+                await Payment.create({
+                    surpriseId: surprise.id,
+                    attemptNumber: 1,
+                    provider: 'MANUAL_TRANSFER',
+                    reference: `MANUAL-${crypto.randomUUID()}`,
+                    amountInCents: planDetails.priceCop * 100,
+                    currency: 'COP',
+                    status: 'APPROVED',
+                    paymentMethodType: 'BANK_TRANSFER',
+                    statusMessage: 'Transferencia verificada por administrador',
+                    paidAt: surprise.createdAt,
+                    plan: data.plan,
+                    durationDays: planDetails.durationDays
+                }, { transaction });
+            }
 
             await transaction.commit();
 
@@ -172,7 +249,6 @@ class SurpriseService {
 
         if (!surprise) throw new Error('SURPRISE_NOT_FOUND');
 
-        // Durante la gracia se puede consultar, pero no editar.
         await this.ensureOwnerViewable(surprise);
 
         return surprise;

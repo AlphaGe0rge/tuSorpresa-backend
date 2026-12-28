@@ -21,7 +21,7 @@ const Payment = sequelize.define('Payment', {
         field: 'attempt_number'
     },
     provider: {
-        type: DataTypes.ENUM('WOMPI'),
+        type: DataTypes.ENUM('WOMPI', 'MANUAL_TRANSFER'),
         allowNull: false,
         defaultValue: 'WOMPI'
     },
