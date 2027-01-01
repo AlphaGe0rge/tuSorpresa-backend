@@ -84,7 +84,7 @@ class SurpriseService {
                 throw new Error('INVALID_SURPRISE_PLAN');
             }
 
-            planDetails = getPlanDetails(data.plan);
+            planDetails = this.getPlanDetails(data.plan);
         }
 
         const publicToken = this.generateToken();
@@ -421,8 +421,6 @@ class SurpriseService {
     static async uploadPhotos(editToken, files) {
 
         if (!editToken) throw new Error('SURPRISE_NOT_FOUND');
-
-        await this.ensurePendingPayment(surprise);
         
         const editTokenHash = this.hashEditToken(editToken);
 
@@ -433,6 +431,8 @@ class SurpriseService {
         });
 
         if (!surprise) throw new Error('SURPRISE_NOT_FOUND');
+
+        await this.ensurePendingPayment(surprise);
         
         return this.uploadPhotosToSurprise(surprise, files);
     }
